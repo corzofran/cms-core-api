@@ -1,4 +1,6 @@
 """Casos de uso de Document (endpoints 5 a 14)."""
+from __future__ import annotations
+
 import copy
 import logging
 from dataclasses import dataclass
@@ -92,6 +94,13 @@ class DocumentService:
         except NeighborTimeout:
             log.warning("Pipeline estático excedió el umbral; se responde 202 (%s)", document.document_id)
             return False
+
+    # ---------- 15. GET /documents (extensión para la consola) ----------
+    def list(self, status: DocumentStatus | None, content_type: ContentType | None,
+             cursor: str | None, limit: int) -> tuple[list[Document], str | None]:
+        rows = self.documents.list(status, content_type, cursor, limit + 1)
+        next_cursor = rows[limit - 1].document_id if len(rows) > limit else None
+        return rows[:limit], next_cursor
 
     # ---------- 5. POST /documents ----------
     def create(self, data: dict[str, Any]) -> Document:

@@ -6,9 +6,12 @@ from fastapi.responses import JSONResponse
 
 from app.api.dependencies import IdempotencyContext, get_document_service, idempotent_1h, idempotent_24h
 from app.api.schemas import (
+    UUID7_PATTERN,
     DocumentCreate,
     DocumentCreated,
     DocumentOut,
+    DocumentPageOut,
+    DocumentSummary,
     DocumentUpdate,
     DocumentUpdated,
     ErrorOut,
@@ -23,6 +26,7 @@ from app.api.schemas import (
 from app.config import Settings, get_settings
 from app.domain.document_service import DocumentService
 from app.domain.entities import Document
+from app.domain.enums import ContentType, DocumentStatus
 
 router = APIRouter(prefix="/documents", tags=["Documentos"])
 Service = Annotated[DocumentService, Depends(get_document_service)]
@@ -41,6 +45,25 @@ def _out(document: Document) -> DocumentOut:
 def create_document(body: DocumentCreate, service: Service, idem: Idem24):
     document = service.create(body.model_dump(mode="json"))
     return idem.respond(201, DocumentCreated(**{k: getattr(document, k) for k in DocumentCreated.model_fields}))
+
+
+@router.get("", response_model=DocumentPageOut,
+            summary="15. Listado de documentos (extensión para la Consola)")
+def list_documents(
+    service: Service,
+    status: DocumentStatus | None = None,
+    content_type: ContentType | None = None,
+    cursor: Annotated[str | None, Query(pattern=UUID7_PATTERN)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    items, next_cursor = service.list(status, content_type, cursor, limit)
+    return DocumentPageOut(
+        items=[DocumentSummary(
+            **{k: getattr(d, k) for k in DocumentSummary.model_fields if k != "has_review_findings"},
+            has_review_findings=bool((d.latest_review or {}).get("findings")),
+        ) for d in items],
+        next_cursor=next_cursor,
+    )
 
 
 @router.get("/{document_id}", response_model=DocumentOut, summary="6. Obtención de documento individual",

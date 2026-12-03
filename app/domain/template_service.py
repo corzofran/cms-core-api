@@ -30,7 +30,7 @@ class TemplateService:
     # 1. POST /templates
     def create(self, data: dict[str, Any]) -> Template:
         if self.templates.get_by_name(data["name"]):
-            raise ConflictError("Ya existe una plantilla con ese name", code="TEMPLATE_NAME_TAKEN")
+            raise ConflictError("Ya existe una plantilla con ese nombre", code="TEMPLATE_NAME_TAKEN")
         if not data["metadata_contract"]:
             raise UnprocessableError("metadata_contract no puede estar vacío", code="EMPTY_METADATA_CONTRACT")
 
@@ -81,7 +81,7 @@ class TemplateService:
         if data["name"] != template.name:
             other = self.templates.get_by_name(data["name"])
             if other and other.template_id != template_id:
-                raise ConflictError("Ya existe una plantilla con ese name", code="TEMPLATE_NAME_TAKEN")
+                raise ConflictError("Ya existe una plantilla con ese nombre", code="TEMPLATE_NAME_TAKEN")
 
         if template.is_default and not data["is_default"]:
             # Invariante 2: no se puede quedar el sistema sin plantilla por defecto.

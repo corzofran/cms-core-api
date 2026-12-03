@@ -128,6 +128,23 @@ class DocumentOut(BaseModel):
     published_at: str | None = None
 
 
+class DocumentSummary(BaseModel):
+    document_id: str
+    title: str
+    slug: str
+    content_type: ContentType
+    status: DocumentStatus
+    template_id: str
+    has_review_findings: bool
+    updated_at: str
+    published_at: str | None = None
+
+
+class DocumentPageOut(BaseModel):
+    items: list[DocumentSummary]
+    next_cursor: str | None = None
+
+
 class DocumentUpdated(BaseModel):
     document_id: str
     status: DocumentStatus

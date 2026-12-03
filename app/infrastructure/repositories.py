@@ -1,4 +1,6 @@
 """Implementación de los repositorios con SQLAlchemy (traducción fila <-> entidad)."""
+from __future__ import annotations
+
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
@@ -104,6 +106,18 @@ class SqlDocumentRepository:
     def get_by_slug(self, slug: str) -> Document | None:
         row = self.session.scalar(select(DocumentRow).where(DocumentRow.slug == slug))
         return _to_document(row) if row else None
+
+    def list(self, status: DocumentStatus | None, content_type: ContentType | None,
+             before_id: str | None, limit: int) -> list[Document]:
+        # Más recientes primero: UUIDv7 descendente; el cursor es el último id recibido.
+        query = select(DocumentRow).order_by(DocumentRow.document_id.desc()).limit(limit)
+        if status:
+            query = query.where(DocumentRow.status == status.value)
+        if content_type:
+            query = query.where(DocumentRow.content_type == content_type.value)
+        if before_id:
+            query = query.where(DocumentRow.document_id < before_id)
+        return [_to_document(r) for r in self.session.scalars(query)]
 
     @staticmethod
     def _fields(document: Document) -> dict:

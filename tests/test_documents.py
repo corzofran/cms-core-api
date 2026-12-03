@@ -302,3 +302,32 @@ def test_api_key_is_enforced_when_configured(tmp_path):
     with make_client(tmp_path, api_key="secreto") as client:
         assert client.get("/api/v1/templates").status_code == 401
         assert client.get("/api/v1/templates", headers={"X-API-Key": "secreto"}).status_code == 200
+
+
+# ---------------- 15. Listado (extensión para la consola) ----------------
+def test_list_documents_newest_first_with_filters_and_cursor(client):
+    blog = create_template(client)
+    cv = create_template(client, name="Plantilla CV", target_type="LANDING_CV")
+    ids = [create_document(client, blog, slug=f"entrada-{i}") for i in range(3)]
+    cv_doc = create_document(client, cv, slug="mi-cv", content_type="LANDING_CV")
+    publish(client, ids[0])
+
+    page = client.get("/api/v1/documents", params={"limit": 2}).json()
+    assert [d["document_id"] for d in page["items"]] == [cv_doc, ids[2]]
+    rest = client.get("/api/v1/documents", params={"limit": 2, "cursor": page["next_cursor"]}).json()
+    assert [d["document_id"] for d in rest["items"]] == [ids[1], ids[0]]
+    assert rest["next_cursor"] is None
+
+    published = client.get("/api/v1/documents", params={"status": "PUBLICADO"}).json()["items"]
+    assert [d["document_id"] for d in published] == [ids[0]]
+    cvs = client.get("/api/v1/documents", params={"content_type": "LANDING_CV"}).json()["items"]
+    assert [d["slug"] for d in cvs] == ["mi-cv"]
+
+
+def test_list_flags_documents_with_findings(client):
+    tid = create_template(client)
+    did = create_document(client, tid, text=DIRTY_TEXT)
+    client.post(f"/api/v1/documents/{did}/submit-review", headers=new_key())
+    item = client.get("/api/v1/documents").json()["items"][0]
+    assert item["status"] == "EN_REVISION"
+    assert item["has_review_findings"] is True

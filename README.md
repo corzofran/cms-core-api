@@ -14,7 +14,7 @@ previsualizaciones y no guarda ni calcula métricas. Todo eso lo hacen los servi
 - **SQLAlchemy 2** sobre SQLite (se puede cambiar a PostgreSQL con `DATABASE_URL`)
 - **Pydantic v2** para validar los contratos de entrada y salida
 - **httpx** para llamar a los servicios vecinos
-- **pytest** con 49 pruebas automáticas
+- **pytest** con 51 pruebas automáticas
 
 ## Arquitectura en 3 capas
 
@@ -84,6 +84,7 @@ python -m pytest -v
 | 12 | `POST /api/v1/documents/{document_id}/archive` | Consola | 200 · 409 no está PUBLICADO |
 | 13 | `DELETE /api/v1/documents/{document_id}` | Consola | 204 · 409 publicado o archivado |
 | 14 | `GET /api/v1/documents/{document_id}/metrics?date_from&date_to` | Consola | 200 · 409 nunca publicado · 504 analítica lenta |
+| 15 | `GET /api/v1/documents?status&content_type&cursor&limit` | Consola | 200 · extensión (ver abajo) |
 
 ### Ciclo de vida del documento
 
@@ -147,3 +148,6 @@ La especificación deja abiertos algunos casos; así se resolvieron:
    `override_review_warnings = true`, la respuesta es 409 `REVIEW_WARNINGS_NOT_CONFIRMED`.
 5. **`block_id`** lo genera el sistema. En `PUT` se envía solo para conservar bloques existentes.
 6. **`frozen_template`** guarda también `source_template_id`, para rastrear de qué plantilla salió.
+7. **Endpoint 15 (extensión):** la especificación no incluye un listado de documentos y la Consola lo
+   necesita para mostrar las entradas. `GET /documents` devuelve resúmenes, del más reciente al más
+   antiguo, con filtros por `status` y `content_type` y paginación por cursor.
